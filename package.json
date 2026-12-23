@@ -1,0 +1,45 @@
+{
+  "name": "@xrift/mcp",
+  "version": "0.1.0",
+  "description": "MCP server for XRift: look up worlds, instances, events, friends and items, and switch your avatar from AI assistants",
+  "type": "module",
+  "bin": {
+    "xrift-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run type-check && npm test && npm run build"
+  },
+  "keywords": [
+    "xrift",
+    "mcp",
+    "model-context-protocol",
+    "webxr"
+  ],
+  "author": "WebXR-JP",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WebXR-JP/xrift-mcp.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
