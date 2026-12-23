@@ -25,12 +25,14 @@ const WORLD = {
 /** パスごとの応答を決めて、本物の MCP クライアントからつなぐ */
 async function connect(routes: Record<string, unknown>) {
   const requests: string[] = []
+  const bodies: unknown[] = []
   const api = createApiClient(
     { apiKey: 'xrift_sk_abc', apiUrl: 'https://api.example.test' },
     async (input, init) => {
       const url = new URL(String(input))
       const path = url.pathname.replace('/api/public/v1', '')
       requests.push(`${init?.method} ${path}${url.search}`)
+      if (init?.body) bodies.push(JSON.parse(String(init.body)))
       const body = routes[path]
       return body ? Response.json(body) : Response.json({ error: 'Not found' }, { status: 404 })
     },
@@ -45,15 +47,18 @@ async function connect(routes: Record<string, unknown>) {
     const [content] = result.content as { type: string; text: string }[]
     return { isError: result.isError === true, text: content!.text }
   }
-  return { client, call, requests }
+  return { client, call, requests, bodies }
 }
 
 describe('XRift の MCP サーバー', () => {
-  it('書き込みのツールは switch_avatar だけ', async () => {
+  it('書き込みのツールは部屋の作成とアバターの切り替えだけ', async () => {
     const { client } = await connect({})
     const { tools } = await client.listTools()
-    expect(tools).toHaveLength(12)
-    expect(tools.filter((t) => !t.annotations?.readOnlyHint).map((t) => t.name)).toEqual(['switch_avatar'])
+    expect(tools).toHaveLength(13)
+    expect(tools.filter((t) => !t.annotations?.readOnlyHint).map((t) => t.name)).toEqual([
+      'create_instance',
+      'switch_avatar',
+    ])
   })
 
   it('search_worlds は要る項目だけに絞り、長い説明を縮めて URL を付ける', async () => {
@@ -76,15 +81,15 @@ describe('XRift の MCP サーバー', () => {
     })
   })
 
-  it('list_popular_worlds は、応答に無い作者や訪問数を載せない', async () => {
-    const popular = { id: 'w1', name: 'ロビー', description: null, thumbnailUrl: null }
+  it('list_popular_worlds は、指定が無ければ直近 7 日で並べる', async () => {
     const { call, requests } = await connect({
-      '/worlds/popular': { data: [popular], pagination: { total: 1, limit: 10, offset: 0 } },
+      '/worlds/popular': { data: [WORLD], pagination: { total: 1, limit: 10, offset: 0 } },
     })
-    const body = JSON.parse((await call('list_popular_worlds')).text)
-    expect(requests).toEqual(['GET /worlds/popular?limit=10&offset=0'])
-    expect(body.results).toEqual([
-      { id: 'w1', name: 'ロビー', description: null, url: 'https://app.xrift.net/world/w1' },
+    await call('list_popular_worlds')
+    await call('list_popular_worlds', { period: 'all', limit: 50 })
+    expect(requests).toEqual([
+      'GET /worlds/popular?period=week&limit=10&offset=0',
+      'GET /worlds/popular?period=all&limit=50&offset=0',
     ])
   })
 
@@ -141,6 +146,29 @@ describe('XRift の MCP サーバー', () => {
     expect((await call('switch_avatar', { avatarId: 'a1' })).text).toContain('ウォル')
     expect((await call('switch_avatar', { avatarId: 'default' })).isError).toBe(false)
     expect(requests).toEqual(['PATCH /avatars/a1/activate', 'PATCH /avatars/activate-default'])
+  })
+
+  it('create_instance は公開範囲を API の項目に直し、部屋の URL を返す', async () => {
+    const instance = { id: 'i1', worldId: 'w1', name: '#46923', participants: [] }
+    const { call, requests, bodies } = await connect({ '/instances': { data: instance } })
+
+    const created = await call('create_instance', { worldId: 'w1', visibility: 'private', maxCapacity: 5 })
+    await call('create_instance', { worldId: 'w1', visibility: 'friends', name: '集まり' })
+    await call('create_instance', { worldId: 'w1', visibility: 'public', allowGuests: false })
+
+    expect(JSON.parse(created.text).url).toBe('https://app.xrift.net/instance/i1')
+    expect(requests).toEqual(Array(3).fill('POST /instances'))
+    expect(bodies).toEqual([
+      { worldId: 'w1', isPublic: false, joinPolicy: 'anyone', maxCapacity: 5 },
+      { worldId: 'w1', isPublic: false, joinPolicy: 'friends', name: '集まり' },
+      { worldId: 'w1', isPublic: true, joinPolicy: 'anyone', allowGuests: false },
+    ])
+  })
+
+  it('create_instance は公開範囲が無ければ作らない', async () => {
+    const { call, requests } = await connect({})
+    expect((await call('create_instance', { worldId: 'w1' })).isError).toBe(true)
+    expect(requests).toEqual([])
   })
 
   it('範囲外の値は API を呼ばずに断る', async () => {

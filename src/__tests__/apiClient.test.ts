@@ -22,6 +22,16 @@ describe('createApiClient', () => {
     })
   })
 
+  it('POST は JSON で送る', async () => {
+    const { api, fetchMock } = clientReturning(Response.json({ data: {} }, { status: 201 }))
+    await api.post('/instances', { worldId: 'w1', name: undefined })
+    expect(fetchMock.mock.calls[0]![1]).toMatchObject({
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"worldId":"w1"}',
+    })
+  })
+
   it('スコープ不足は、足りないスコープと直し方を伝える', async () => {
     const { api } = clientReturning(
       Response.json({ error: 'Insufficient scope. Required: read:friends' }, { status: 403 }),

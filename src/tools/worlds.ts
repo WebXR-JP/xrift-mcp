@@ -1,8 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import type { ApiClient } from '../apiClient.js'
-import { formatPopularWorld, formatWorldDetail, formatWorldSummary } from '../format.js'
-import type { PopularWorld, World, WorldStats } from '../types.js'
+import { formatWorldDetail, formatWorldSummary } from '../format.js'
+import type { World, WorldStats } from '../types.js'
 import { idInput, pageInput, READ_ONLY, toListResult, toResult } from './shared.js'
 
 export function registerWorldTools(server: McpServer, api: ApiClient) {
@@ -18,22 +18,23 @@ export function registerWorldTools(server: McpServer, api: ApiClient) {
       toListResult(await api.get<World[]>('/worlds/search', { q: query, limit, offset }), formatWorldSummary),
   )
 
-  // このパスは backend で認証不要のルート（LP 用）が先に応答する。period を渡しても無視されて
-  // 常に全期間になり、件数は 20 件まで、項目も PopularWorld の 4 つだけになる
   server.registerTool(
     'list_popular_worlds',
     {
       title: '人気のワールド',
       description:
-        '公開以来の訪問数の多い順に公開ワールドを並べる。週や月ごとの順位は取れない。作者や訪問数は get_world で調べる。',
+        '期間内の訪問数が多い順に公開ワールドを並べる。結果の totalVisits は公開以来の累計で、期間内の訪問数ではない。（スコープ: read:worlds）',
       inputSchema: {
-        limit: z.number().int().min(1).max(20).default(10).describe('取得する件数（1〜20）'),
-        offset: pageInput.offset,
+        period: z
+          .enum(['week', 'month', 'all'])
+          .default('week')
+          .describe('week: 直近 7 日 / month: 直近 30 日 / all: 公開以来'),
+        ...pageInput,
       },
       annotations: READ_ONLY,
     },
-    async ({ limit, offset }) =>
-      toListResult(await api.get<PopularWorld[]>('/worlds/popular', { limit, offset }), formatPopularWorld),
+    async ({ period, limit, offset }) =>
+      toListResult(await api.get<World[]>('/worlds/popular', { period, limit, offset }), formatWorldSummary),
   )
 
   server.registerTool(

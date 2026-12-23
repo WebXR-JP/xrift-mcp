@@ -1,7 +1,7 @@
 {
   "name": "@xrift/mcp",
   "version": "0.1.0",
-  "description": "MCP server for XRift: look up worlds, instances, events, friends and items, and switch your avatar from AI assistants",
+  "description": "MCP server for XRift: look up worlds, instances, events, friends and items, create instances, and switch your avatar from AI assistants",
   "type": "module",
   "bin": {
     "xrift-mcp": "dist/index.js"

@@ -16,8 +16,14 @@ export interface ApiResponse<T> {
   pagination?: Pagination
 }
 
+interface RequestOptions {
+  query?: Record<string, QueryValue> | undefined
+  body?: Record<string, unknown>
+}
+
 export interface ApiClient {
   get<T>(path: string, query?: Record<string, QueryValue>): Promise<ApiResponse<T>>
+  post<T>(path: string, body: Record<string, unknown>): Promise<ApiResponse<T>>
   patch<T>(path: string): Promise<ApiResponse<T>>
 }
 
@@ -34,7 +40,7 @@ export function describeApiError(
     return `API キーの権限が足りません（${message}）。${SETTINGS_URL} で、このスコープを付けたキーを発行してください`
   }
   if (status === 429) {
-    // 1 時間の上限は X-RateLimit-Reset、アバターの連続切り替えは Retry-After で待ち時間が返る
+    // 1 時間の上限は X-RateLimit-Reset、アバターの切り替えと部屋の作成の連続は Retry-After で待ち時間が返る
     const retryAfter = headers.get('Retry-After')
     if (retryAfter) return `操作が続きすぎています。${retryAfter} 秒待ってからやり直してください`
     const reset = Number(headers.get('X-RateLimit-Reset'))
@@ -55,9 +61,9 @@ function parseBody(text: string): Record<string, unknown> | undefined {
 
 export function createApiClient(config: Config, fetchImpl: typeof fetch = fetch): ApiClient {
   async function request<T>(
-    method: 'GET' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH',
     path: string,
-    query: Record<string, QueryValue> = {},
+    { query = {}, body: requestBody }: RequestOptions = {},
   ): Promise<ApiResponse<T>> {
     const url = new URL(`${config.apiUrl}${API_PATH}${path}`)
     for (const [key, value] of Object.entries(query)) {
@@ -69,7 +75,11 @@ export function createApiClient(config: Config, fetchImpl: typeof fetch = fetch)
     try {
       response = await fetchImpl(url, {
         method,
-        headers: { Authorization: `Bearer ${config.apiKey}` },
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          ...(requestBody && { 'Content-Type': 'application/json' }),
+        },
+        ...(requestBody && { body: JSON.stringify(requestBody) }),
         // 転送先にキーを渡さない
         redirect: 'error',
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -92,7 +102,8 @@ export function createApiClient(config: Config, fetchImpl: typeof fetch = fetch)
   }
 
   return {
-    get: (path, query) => request('GET', path, query),
+    get: (path, query) => request('GET', path, { query }),
+    post: (path, body) => request('POST', path, { body }),
     patch: (path) => request('PATCH', path),
   }
 }
