@@ -1,4 +1,4 @@
-import type { Avatar, CalendarEvent, Instance, Item, OnlineFriend, PopularWorld, User, UserRef, World } from './types.js'
+import type { Avatar, CalendarEvent, Instance, Item, OnlineFriend, User, UserRef, World } from './types.js'
 import { eventUrl, instanceUrl, itemUrl, userUrl, worldUrl } from './urls.js'
 
 /** 一覧で返す説明文の長さ。長い説明が並ぶと AI の文脈を食いつぶすため */
@@ -12,15 +12,6 @@ function shorten(text: string | null): string | null {
 }
 
 const toUserRef = (user: UserRef) => ({ id: user.id, displayName: user.displayName })
-
-export function formatPopularWorld(world: PopularWorld) {
-  return {
-    id: world.id,
-    name: world.name,
-    description: shorten(world.description),
-    url: worldUrl(world.id),
-  }
-}
 
 export function formatWorldSummary(world: World) {
   return {

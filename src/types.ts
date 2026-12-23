@@ -21,8 +21,6 @@ export interface World {
   updatedAt: string
 }
 
-export type PopularWorld = Pick<World, 'id' | 'name' | 'description' | 'thumbnailUrl'>
-
 export interface WorldStats {
   visitsLast7Days: number
   visitsLast30Days: number

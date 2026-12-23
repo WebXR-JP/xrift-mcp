@@ -2,10 +2,11 @@
 
 Claude などの AI アシスタントから [XRift](https://xrift.net) の情報を調べるための MCP サーバーです。
 
-- 「人気のワールドを 3 つ教えて」
+- 「今週人気のワールドを 3 つ教えて」
 - 「いま人がいる部屋はある？」
 - 「年末までのイベントを一覧にして」
 - 「フレンドで誰かオンライン？」
+- 「このワールドにフレンドだけの部屋を作って」
 - 「アバターを切り替えて」
 
 ## 準備
@@ -16,6 +17,7 @@ Claude などの AI アシスタントから [XRift](https://xrift.net) の情�
 |---|---|---|
 | ワールドを探す | `search_worlds` / `list_popular_worlds` / `get_world` | `read:worlds` |
 | 開いている部屋を見る | `list_instances` / `get_instance` | `read:instances` |
+| 部屋を作る | `create_instance` | `write:instances` |
 | イベントを見る | `list_events` / `get_event` | `read:events` |
 | オンラインのフレンドを見る | `list_online_friends` | `read:friends` |
 | ユーザーを探す | `search_users` | `read:users` |
@@ -23,7 +25,7 @@ Claude などの AI アシスタントから [XRift](https://xrift.net) の情�
 | 自分のアバターを見る | `list_my_avatars` | `read:avatars` |
 | 自分のアバターを切り替える | `switch_avatar` | `write:avatars` |
 
-内容を変えるツールは `switch_avatar` だけです。`read:friends` を付けると、フレンドの居場所が AI に渡ります。
+内容を変えるツールは `create_instance` と `switch_avatar` だけです。部屋は 10 分に 10 個まで作れます。`read:friends` を付けると、フレンドの居場所が AI に渡ります。
 
 ## 設定
 
